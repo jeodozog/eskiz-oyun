@@ -1,60 +1,133 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.js'
+import { AudioSynth } from './core/AudioSynth.js';
+import { Engine } from './core/Engine.js';
+import { InputManager } from './core/InputManager.js';
+import { LevelManager } from './levels/LevelManager.js';
+import { CanvasRenderer } from './renderer/CanvasRenderer.js';
+import { SupabaseService } from './services/SupabaseService.js';
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+const canvas = document.getElementById('game');
+const renderer = new CanvasRenderer(canvas);
+const audio = new AudioSynth();
+const input = new InputManager();
+const levelManager = new LevelManager();
+const supabase = new SupabaseService();
 
-<div class="ticks"></div>
+let currentUser = null;
+let completedPages = new Set();
+let totalRewinds = 0;
+let totalPlaySeconds = 0;
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+const authStatus = document.getElementById('auth-status');
+const emailInput = document.getElementById('email');
+const passwordInput = document.getElementById('password');
+const btnLogin = document.getElementById('btn-login');
+const btnSignup = document.getElementById('btn-signup');
+const btnLogout = document.getElementById('btn-logout');
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+const engine = new Engine({
+  input,
+  audio,
+  levelManager,
+  onRender: (state) => renderer.render(state),
+  onLevelComplete: async ({ levelId, rewinds, elapsedTime }) => {
+    completedPages.add(levelId);
+    totalRewinds += rewinds;
+    totalPlaySeconds += Math.round(elapsedTime);
 
-setupCounter(document.querySelector('#counter'))
+    localStorage.setItem(
+      'eskiz_progress',
+      JSON.stringify({
+        currentIndex: levelManager.getCurrentIndex(),
+        completedPages: [...completedPages],
+        totalRewinds,
+        totalPlaySeconds,
+      })
+    );
+
+    if (currentUser) {
+      await supabase.saveProgress(currentUser.id, {
+        currentWorld: 1,
+        currentPage: levelManager.getCurrentIndex() + 1,
+        completedPages: [...completedPages],
+        totalRewinds,
+        totalPlaySeconds,
+      });
+    }
+  },
+});
+
+// İlk kullanıcı etkileşiminde Web Audio kilidini aç
+window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+window.addEventListener('keydown', () => audio.unlock(), { once: true });
+
+// Dokunmatik / ekran butonları
+document.querySelectorAll('#touch-controls button').forEach((btn) => {
+  const ctrl = btn.dataset.ctrl;
+  const press = (e) => {
+    e.preventDefault();
+    audio.unlock();
+    input.setTouchControl(ctrl, true);
+  };
+  const release = (e) => {
+    e.preventDefault();
+    input.setTouchControl(ctrl, false);
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('pointercancel', release);
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  input.setTouchControl('reset', true);
+});
+
+document.getElementById('btn-mute').addEventListener('click', () => {
+  audio.unlock();
+  audio.toggleMute();
+});
+
+// Üye giriş / kayıt / çıkış
+function updateAuthUI(session) {
+  currentUser = session?.user ?? null;
+  if (currentUser) {
+    authStatus.textContent = `Giriş yapıldı: ${currentUser.email}`;
+    btnLogout.style.display = 'inline-block';
+  } else {
+    authStatus.textContent = supabase.enabled ? 'Misafir mod' : 'Supabase .env bekleniyor';
+    btnLogout.style.display = 'none';
+  }
+}
+
+btnLogin.addEventListener('click', async () => {
+  const { error } = await supabase.signInWithEmail(emailInput.value, passwordInput.value);
+  if (error) alert(error.message);
+});
+
+btnSignup.addEventListener('click', async () => {
+  const { error } = await supabase.signUpWithEmail(emailInput.value, passwordInput.value);
+  if (error) alert(error.message);
+  else alert('Kayıt isteği gönderildi. E-postanı kontrol et.');
+});
+
+btnLogout.addEventListener('click', async () => {
+  await supabase.signOut();
+});
+
+supabase.getSession().then(async (session) => {
+  updateAuthUI(session);
+  if (session?.user) {
+    const saved = await supabase.loadProgress(session.user.id);
+    if (saved) {
+      completedPages = new Set(saved.completed_pages || []);
+      totalRewinds = saved.total_rewinds || 0;
+      totalPlaySeconds = saved.total_play_seconds || 0;
+      const idx = Math.max(0, (saved.current_page || 1) - 1);
+      if (levelManager.goToIndex(idx)) engine.loadCurrentLevel();
+    }
+  }
+});
+
+supabase.onAuthStateChange((session) => updateAuthUI(session));
+
+engine.start();

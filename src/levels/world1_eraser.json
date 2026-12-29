@@ -1,0 +1,95 @@
+[
+  {
+    "id": "w1_01",
+    "world": 1,
+    "page": 1,
+    "title": "Silgi",
+    "mechanic": "rewind",
+    "timeMode": "normal",
+    "hint": "Düşersen veya takılırsan Shift/Z ile geri sar.",
+    "spawn": { "x": 80, "y": 320 },
+    "door": { "x": 700, "y": 300 },
+    "platforms": [
+      { "x": 0, "y": 360, "w": 320, "h": 90, "type": "solid" },
+      { "x": 420, "y": 360, "w": 380, "h": 90, "type": "solid" }
+    ],
+    "keys": [
+      { "id": "k1", "x": 360, "y": 310, "immune": false }
+    ],
+    "hazards": [],
+    "switches": [],
+    "gates": []
+  },
+  {
+    "id": "w1_02",
+    "world": 1,
+    "page": 2,
+    "title": "Sabit Mürekkep",
+    "mechanic": "rewind",
+    "timeMode": "normal",
+    "hint": "Mavi anahtar silinmez! Alıp geri sar.",
+    "spawn": { "x": 80, "y": 320 },
+    "door": { "x": 700, "y": 300 },
+    "platforms": [
+      { "x": 0, "y": 360, "w": 260, "h": 90, "type": "solid" },
+      { "x": 310, "y": 410, "w": 180, "h": 40, "type": "solid" },
+      { "x": 540, "y": 360, "w": 260, "h": 90, "type": "solid" }
+    ],
+    "keys": [
+      { "id": "k1", "x": 395, "y": 370, "immune": true }
+    ],
+    "hazards": [
+      { "type": "ink_blob", "x": 340, "y": 390, "range": 90, "speed": 1.2 }
+    ],
+    "switches": [],
+    "gates": []
+  },
+  {
+    "id": "w1_03",
+    "world": 1,
+    "page": 3,
+    "title": "Pergel Alanı",
+    "mechanic": "compass",
+    "timeMode": "normal",
+    "hint": "E tuşu ile pergel açıp mürekkep damlalarını yavaşlat.",
+    "spawn": { "x": 80, "y": 320 },
+    "door": { "x": 700, "y": 300 },
+    "platforms": [
+      { "x": 0, "y": 360, "w": 800, "h": 90, "type": "solid" },
+      { "x": 300, "y": 270, "w": 180, "h": 22, "type": "solid" }
+    ],
+    "keys": [
+      { "id": "k1", "x": 380, "y": 230, "immune": true }
+    ],
+    "hazards": [
+      { "type": "ink_blob", "x": 390, "y": 340, "range": 170, "speed": 2.4 },
+      { "type": "ink_blob", "x": 520, "y": 340, "range": 120, "speed": 2.1 }
+    ],
+    "switches": [],
+    "gates": []
+  },
+  {
+    "id": "w1_04",
+    "world": 1,
+    "page": 4,
+    "title": "Konum Zamanı",
+    "mechanic": "position",
+    "timeMode": "position",
+    "hint": "Sağa gittikçe zaman hızlanır, sola döndükçe yavaşlar.",
+    "spawn": { "x": 80, "y": 320 },
+    "door": { "x": 700, "y": 300 },
+    "platforms": [
+      { "x": 0, "y": 360, "w": 240, "h": 90, "type": "solid" },
+      { "x": 310, "y": 300, "w": 160, "h": 22, "type": "solid" },
+      { "x": 540, "y": 360, "w": 260, "h": 90, "type": "solid" }
+    ],
+    "keys": [
+      { "id": "k1", "x": 380, "y": 260, "immune": true }
+    ],
+    "hazards": [
+      { "type": "ink_blob", "x": 620, "y": 340, "range": 70, "speed": 2.0 }
+    ],
+    "switches": [],
+    "gates": []
+  }
+]
